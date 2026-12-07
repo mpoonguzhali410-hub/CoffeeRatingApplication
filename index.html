@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Coffee Rating Application</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5eee8;
+            text-align: center;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #5c321e;
+        }
+
+        #coffeeList {
+            max-width: 500px;
+            margin: 20px auto;
+        }
+
+        .coffee-card {
+            background-color: white;
+            padding: 18px;
+            margin: 12px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px #ccc;
+        }
+
+        .leader {
+            border: 3px solid #d49b28;
+        }
+
+        button {
+            background-color: #6f4028;
+            color: white;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #432516;
+        }
+
+        #message {
+            color: #5c321e;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>☕ Coffee Rating Application</h1>
+    <p>Vote for your favourite coffee!</p>
+
+    <div id="coffeeList"></div>
+    <p id="message"></p>
+
+    <script>
+        let items = [];
+
+        async function loadItems() {
+            const response = await fetch("/items");
+            items = await response.json();
+            displayItems();
+        }
+
+        function displayItems() {
+            items.sort((a, b) =>
+                b.votes - a.votes || a.id - b.id
+            );
+
+            const coffeeList =
+                document.getElementById("coffeeList");
+
+            coffeeList.innerHTML = "";
+
+            const highestVotes =
+                items.length > 0 ? items[0].votes : 0;
+
+            items.forEach(item => {
+                const card = document.createElement("div");
+                card.className = "coffee-card";
+
+                if (highestVotes > 0 &&
+                    item.votes === highestVotes) {
+                    card.classList.add("leader");
+                }
+
+                const name = document.createElement("h2");
+                name.textContent = item.name;
+
+                const votes = document.createElement("p");
+                votes.textContent = "Votes: " + item.votes;
+
+                const button = document.createElement("button");
+                button.textContent = "Vote";
+
+                button.addEventListener("click", () => {
+                    vote(item.id);
+                });
+
+                card.appendChild(name);
+                card.appendChild(votes);
+                card.appendChild(button);
+
+                coffeeList.appendChild(card);
+            });
+        }
+
+        async function vote(id) {
+            const response = await fetch(
+                `/items/${id}/vote`,
+                { method: "POST" }
+            );
+
+            const updatedItem = await response.json();
+
+            if (!response.ok) {
+                document.getElementById("message").textContent =
+                    updatedItem.error || "Vote failed";
+                return;
+            }
+
+            const index = items.findIndex(
+                item => item.id === updatedItem.id
+            );
+
+            if (index !== -1) {
+                items[index] = updatedItem;
+            }
+
+            displayItems();
+
+            document.getElementById("message").textContent =
+                "Your vote has been recorded!";
+
+            await loadItems();
+        }
+
+        loadItems();
+    </script>
+
+</body>
+</html>
